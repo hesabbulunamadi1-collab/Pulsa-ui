@@ -15,14 +15,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: index.html yoxla (1.20 beta olmalıdır)
+      - name: HTML faylını tap və yoxla (1.20 beta olmalıdır)
         run: |
           ls -la
-          if grep -q "1.20 beta" index.html; then
-            echo "OK: index.html yenidir (1.20 beta tapıldı)"
+          SRC=$(ls -S *.html 2>/dev/null | head -n1)
+          if [ -z "$SRC" ]; then
+            echo "XƏTA: repo-da heç bir .html fayl yoxdur"
+            exit 1
+          fi
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+          echo "İstifadə olunan fayl: $SRC"
+          if grep -q "1.20 beta" "$SRC"; then
+            echo "OK: $SRC yenidir (1.20 beta tapıldı)"
           else
-            echo "XƏTA: repo-dakı index.html KÖHNƏDİR, 1.20 beta tapılmadı"
-            grep -o "[0-9]\.[0-9]* beta" index.html | sort -u || true
+            echo "XƏTA: $SRC KÖHNƏDİR, 1.20 beta tapılmadı"
+            grep -o "[0-9]\.[0-9]* beta" "$SRC" | sort -u || true
             exit 1
           fi
 
@@ -41,7 +48,7 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir -p www
-          cp index.html www/index.html
+          cp "$SRC" www/index.html
           npx cap init "Pulsa Launcher" com.pulsa.launcher --web-dir=www
           npx cap add android
           npx cap sync android

@@ -59,6 +59,12 @@ jobs:
           sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName "1.0"/versionName "1.20-beta"/' android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
 
+      - name: Launcher kimi qeydiyyat (HOME kateqoriyası)
+        run: |
+          sed -i '0,/<\/activity>/s#</activity>#    <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.HOME" />\n                <category android:name="android.intent.category.DEFAULT" />\n            </intent-filter>\n        </activity>#' android/app/src/main/AndroidManifest.xml
+          grep -c "category.HOME" android/app/src/main/AndroidManifest.xml
+          cat android/app/src/main/AndroidManifest.xml
+
       - name: APK yığ
         working-directory: android
         run: |

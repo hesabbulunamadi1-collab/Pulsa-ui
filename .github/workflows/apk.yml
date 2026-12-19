@@ -1,4 +1,5 @@
-name: Deploy Pulsa Launcher to GitHub Pages
+# .github/workflows/apk.yml
+name: Build Pulsa Launcher APK
 
 on:
   push:
@@ -6,32 +7,51 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  contents: write
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Sayt qovluğunu hazırla
-        run: |
-          mkdir _site
-          cp index.html _site/index.html
-
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/setup-node@v4
         with:
-          path: _site
+          node-version: 20
 
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Capacitor qur
+        run: |
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          mkdir -p www
+          cp index.html www/index.html
+          npx cap init "Pulsa Launcher" com.pulsa.launcher --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Kamera və məkan icazələri
+        run: |
+          sed -i 's#<application#<uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <application#' android/app/src/main/AndroidManifest.xml
+
+      - name: APK yığ
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pulsa-launcher-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Release yarat (telefondan birbaşa yüklə)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.20-beta-${{ github.run_number }}
+          name: Pulsa Launcher 1.20 beta (${{ github.run_number }})
+          files: android/app/build/outputs/apk/debug/app-debug.apk
